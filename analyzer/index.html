@@ -51,6 +51,9 @@ tr:nth-child(even) td{background:#fafbfe}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .tab{background:#eef0f8;border:none;border-radius:20px;padding:7px 16px;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
 .tab.on{background:var(--ink);color:#fff}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.fgrid label{font-size:13px;font-weight:700;display:block;color:#4a5275}
+.fgrid input{display:block;width:100%;margin-top:4px;font-family:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 footer{text-align:center;color:#9aa0bd;font-size:12px;padding:20px}
 #loader{display:none;text-align:center;padding:20px;color:var(--ink);font-weight:700}
 </style>
@@ -70,9 +73,37 @@ footer{text-align:center;color:#9aa0bd;font-size:12px;padding:20px}
     </label>
     <div class="row">
       <button class="btn g" id="sampleBtn">✨ جرّب ببيانات مثال (مبيعات دهانات)</button>
+      <button class="btn" id="manBtn">✍️ أدخل مبيعات يدوي</button>
     </div>
     <div class="err" id="err"></div>
     <div id="loader">⏳ بيقرأ الملف...</div>
+  </div>
+
+  <div class="card" id="manCard" style="display:none">
+    <h2>إدخال المبيعات يدوي</h2>
+    <div class="note" style="margin:0 0 10px">املا بيانات البيعة واضغط «أضف». البيانات بتتحفظ على جهازك.</div>
+    <div class="fgrid">
+      <label>المنتج<input id="fProd" list="dlProd" placeholder="مثال: دهان أبيض"></label>
+      <label>النوع<input id="fType" list="dlType" placeholder="داخلي / خارجي"></label>
+      <label>المدينة<input id="fCity" list="dlCity" placeholder="الإسماعيلية"></label>
+      <label>الكمية<input id="fQty" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>سعر الوحدة<input id="fPrice" type="number" inputmode="decimal" min="0" step="any"></label>
+      <label>التاريخ<input id="fDate" type="date"></label>
+      <label>البائع<input id="fSeller" list="dlSeller" placeholder="اسم البائع"></label>
+    </div>
+    <datalist id="dlProd"></datalist><datalist id="dlType"></datalist><datalist id="dlCity"></datalist><datalist id="dlSeller"></datalist>
+    <div class="err" id="manErr"></div>
+    <div class="row">
+      <button class="btn g" id="addSale">➕ أضف البيعة</button>
+      <button class="btn" id="manGo">📊 حلّل المبيعات</button>
+    </div>
+    <h2 style="margin-top:20px">المبيعات المسجلة <span class="chip" id="saleCount">0</span></h2>
+    <div class="tscroll"><table id="saleTable"></table></div>
+    <div class="note" id="saleNote"></div>
+    <div class="row">
+      <button class="btn ghost" id="clearSales">🗑️ امسح الكل</button>
+      <button class="btn ghost" id="manCancel">رجوع</button>
+    </div>
   </div>
 
   <div id="app" style="display:none">
@@ -91,6 +122,7 @@ footer{text-align:center;color:#9aa0bd;font-size:12px;padding:20px}
       </div>
       <div class="row">
         <button class="btn ghost" id="newFile">📂 ملف تاني</button>
+        <button class="btn g" id="editMan">✍️ أضف مبيعات يدوي</button>
         <button class="btn" id="dlReport">⬇️ نزّل ملخص الأعمدة (CSV)</button>
       </div>
     </div>
@@ -319,7 +351,61 @@ $('q').oninput=e=>{
 };
 ['chartType','catSel','numSel','aggSel'].forEach(id=>$(id).onchange=drawChart);
 $('trendNum').onchange=drawTrend;
-$('newFile').onclick=()=>{ $('app').style.display='none'; $('upCard').querySelector('.up').style.display='block'; $('file').value=''; window.scrollTo({top:0,behavior:'smooth'}); };
+
+/* ---- manual sales entry ---- */
+const SK='bebo_sales_v1';
+const SHDR=['المنتج','النوع','المدينة','الكمية','سعر الوحدة','التاريخ','البائع'];
+let sales=[]; try{sales=JSON.parse(localStorage.getItem(SK)||'[]');}catch(e){sales=[];}
+function saveSales(){try{localStorage.setItem(SK,JSON.stringify(sales));}catch(e){}}
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function fillLists(){
+  [['dlProd',0],['dlType',1],['dlCity',2],['dlSeller',6]].forEach(([id,k])=>{
+    $(id).innerHTML=[...new Set(sales.map(r=>r[k]).filter(Boolean))].map(v=>`<option value="${escA(v)}">`).join('');
+  });
+}
+function escA(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function renderSales(){
+  $('saleCount').textContent=sales.length;
+  let h='<tr>'+SHDR.map(c=>`<th>${c}</th>`).join('')+'<th></th></tr>';
+  sales.slice().reverse().slice(0,200).forEach((r,k)=>{
+    const idx=sales.length-1-k;
+    h+='<tr>'+r.map(v=>`<td>${esc(String(v))}</td>`).join('')+`<td><button class="tab" data-del="${idx}" title="احذف">✕</button></td></tr>`;
+  });
+  if(!sales.length)h+=`<tr><td colspan="${SHDR.length+1}" style="text-align:center;color:#7a819e">لسه مفيش مبيعات. أضف أول بيعة فوق.</td></tr>`;
+  $('saleTable').innerHTML=h;
+  const tot=sales.reduce((s,r)=>s+(Number(r[3])||0)*(Number(r[4])||0),0);
+  $('saleNote').textContent=sales.length?`إجمالي المبيعات (الكمية × السعر): ${fmt(tot)} — بتعرض آخر ${Math.min(sales.length,200)} بيعة.`:'';
+  fillLists();
+}
+function openMan(){
+  $('manErr').style.display='none'; $('fDate').value=today(); renderSales();
+  $('manCard').style.display='block'; $('app').style.display='none';
+  $('upCard').querySelector('.up').style.display='none';
+  $('manCard').scrollIntoView({behavior:'smooth'});
+}
+$('manBtn').onclick=openMan;
+$('editMan').onclick=openMan;
+$('addSale').onclick=()=>{
+  const prod=$('fProd').value.trim(), q=parseFloat($('fQty').value), p=parseFloat($('fPrice').value);
+  const e=$('manErr');
+  if(!prod){e.textContent='اكتب اسم المنتج.';e.style.display='block';return;}
+  if(isNaN(q)||q<=0){e.textContent='اكتب الكمية (رقم أكبر من صفر).';e.style.display='block';return;}
+  if(isNaN(p)||p<0){e.textContent='اكتب سعر الوحدة.';e.style.display='block';return;}
+  e.style.display='none';
+  sales.push([prod,$('fType').value.trim(),$('fCity').value.trim(),q,p,$('fDate').value||today(),$('fSeller').value.trim()]);
+  saveSales(); renderSales();
+  $('fProd').value='';$('fQty').value='';$('fPrice').value='';$('fProd').focus();
+};
+$('saleTable').addEventListener('click',e=>{const d=e.target.dataset&&e.target.dataset.del; if(d!==undefined&&d!==''){sales.splice(+d,1);saveSales();renderSales();}});
+$('clearSales').onclick=()=>{ if(sales.length&&confirm('تمسح كل المبيعات المسجلة؟')){sales=[];saveSales();renderSales();} };
+$('manCancel').onclick=()=>{$('manCard').style.display='none'; if(rows.length&&cols.length){$('app').style.display='block';} else {$('upCard').querySelector('.up').style.display='block';}};
+$('manGo').onclick=()=>{
+  if(!sales.length){const e=$('manErr');e.textContent='أضف بيعة واحدة على الأقل الأول.';e.style.display='block';return;}
+  $('manCard').style.display='none';
+  build([SHDR.slice()].concat(sales.map(r=>r.slice())),'مبيعات مدخلة يدوي');
+  $('sheetRow').style.display='none';
+};
+$('newFile').onclick=()=>{ $('manCard').style.display='none'; $('app').style.display='none'; $('upCard').querySelector('.up').style.display='block'; $('file').value=''; window.scrollTo({top:0,behavior:'smooth'}); };
 if(location.hash==='#demo')window.addEventListener('load',()=>setTimeout(()=>$('sampleBtn').click(),300));
 $('dlReport').onclick=()=>{
   const tn={n:'رقم',t:'نص',d:'تاريخ'};
