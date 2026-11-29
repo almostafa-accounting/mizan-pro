@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محلل بيبو | Bebo Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--ink:#1c2340;--gold:#c9a24b;--gold2:#e6c878;--bg:#f4f5fa;--card:#fff;--line:#e5e7f2;--ok:#1e9e6a;--bad:#d64545}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+header{background:linear-gradient(135deg,#1c2340,#2d3a6b);color:#fff;padding:22px 16px 26px;text-align:center}
+header h1{font-size:26px;font-weight:800}
+header h1 span{color:var(--gold2)}
+header p{color:#c9d2f0;margin-top:4px;font-size:14px}
+.wrap{max-width:980px;margin:-14px auto 40px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px rgba(28,35,64,.05)}
+.up{border:2px dashed var(--gold);border-radius:14px;padding:30px 16px;text-align:center;cursor:pointer;transition:.2s;background:#fffdf7}
+.up:hover{background:#fdf6e3}
+.up b{font-size:18px;display:block;margin-bottom:6px}
+.up small{color:#7a819e}
+.up input{display:none}
+.btn{display:inline-block;background:var(--ink);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.btn.g{background:var(--gold)}
+.btn.ghost{background:#eef0f8;color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:linear-gradient(135deg,#f8f9ff,#eef1fa);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.stat b{font-size:22px;color:var(--ink);display:block}
+.stat small{color:#7a819e}
+h2{font-size:18px;font-weight:800;margin-bottom:12px}
+h2::before{content:'';display:inline-block;width:5px;height:18px;background:var(--gold);border-radius:3px;margin-left:8px;vertical-align:-3px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--ink);color:#fff;padding:9px 8px;text-align:right;font-weight:700;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+tr:nth-child(even) td{background:#fafbfe}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.sel{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.sel select,.sel input{font-family:inherit;font-size:14px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);flex:1;min-width:130px}
+.chip{display:inline-block;background:#eef0f8;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;margin:2px}
+.chip.n{background:#e8f6ef;color:var(--ok)}
+.chip.t{background:#fdf3e0;color:#a97b1f}
+.chip.d{background:#e8ecfd;color:#3d52b8}
+.chip.x{background:#fae9e9;color:var(--bad)}
+.chartbox{position:relative;height:300px}
+.note{color:#7a819e;font-size:13px;margin-top:8px}
+.err{background:#fdecec;color:var(--bad);border:1px solid #f3c2c2;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:14px;display:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{background:#eef0f8;border:none;border-radius:20px;padding:7px 16px;font-family:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer}
+.tab.on{background:var(--ink);color:#fff}
+footer{text-align:center;color:#9aa0bd;font-size:12px;padding:20px}
+#loader{display:none;text-align:center;padding:20px;color:var(--ink);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>محلل <span>بيبو</span></h1>
+  <p>ارفع ملف Excel أو CSV وخد تقرير ورسومات في ثواني</p>
+</header>
+<div class="wrap">
+
+  <div class="card" id="upCard">
+    <label class="up">
+      <input type="file" id="file" accept=".xlsx,.xls,.csv">
+      <b>📂 اضغط واختار الملف</b>
+      <small>Excel (.xlsx / .xls) أو CSV — الملف بيتحلل على جهازك ومبيروحش أي سيرفر</small>
+    </label>
+    <div class="row">
+      <button class="btn g" id="sampleBtn">✨ جرّب ببيانات مثال (مبيعات دهانات)</button>
+    </div>
+    <div class="err" id="err"></div>
+    <div id="loader">⏳ بيقرأ الملف...</div>
+  </div>
+
+  <div id="app" style="display:none">
+
+    <div class="card">
+      <h2>نظرة سريعة</h2>
+      <div class="stats">
+        <div class="stat"><b id="sRows">0</b><small>صف</small></div>
+        <div class="stat"><b id="sCols">0</b><small>عمود</small></div>
+        <div class="stat"><b id="sNum">0</b><small>عمود أرقام</small></div>
+        <div class="stat"><b id="sMiss">0</b><small>خانة فاضية</small></div>
+      </div>
+      <div class="row" id="sheetRow" style="display:none">
+        <span style="font-weight:700;align-self:center">الشيت:</span>
+        <span id="sheets"></span>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="newFile">📂 ملف تاني</button>
+        <button class="btn" id="dlReport">⬇️ نزّل ملخص الأعمدة (CSV)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>ملخص الأعمدة</h2>
+      <div class="tscroll"><table id="colTable"></table></div>
+      <div class="note">النوع: <span class="chip n">رقم</span> <span class="chip t">نص</span> <span class="chip d">تاريخ</span> — «فاضي» يعني خانات مش مكتوب فيها.</div>
+    </div>
+
+    <div class="card">
+      <h2>الرسومات</h2>
+      <div class="sel">
+        <select id="chartType">
+          <option value="bar">أعمدة</option>
+          <option value="line">خط</option>
+          <option value="pie">دائري</option>
+        </select>
+        <select id="catSel"><option value="">العمود (الأسامي/الفئات)</option></select>
+        <select id="numSel"><option value="">القيمة (الأرقام)</option></select>
+        <select id="aggSel">
+          <option value="sum">المجموع</option>
+          <option value="avg">المتوسط</option>
+          <option value="count">العدد</option>
+        </select>
+      </div>
+      <div class="chartbox"><canvas id="chart"></canvas></div>
+      <div class="note" id="chartNote"></div>
+    </div>
+
+    <div class="card" id="trendCard" style="display:none">
+      <h2>الاتجاه بالشهور</h2>
+      <div class="sel"><select id="trendNum"><option value="">القيمة</option></select></div>
+      <div class="chartbox"><canvas id="trend"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>البيانات</h2>
+      <div class="sel"><input type="text" id="q" placeholder="🔍 دوّر في الجدول..."></div>
+      <div class="tscroll"><table id="dataTable"></table></div>
+      <div class="note" id="tblNote"></div>
+    </div>
+
+  </div>
+</div>
+<footer>اتبنا بحب لبيبو ❤️ Bebo Analyzer — مجاني وبيشتغل على جهازك</footer>
+
+<script>
+let wb=null, rows=[], cols=[], chart=null, trendCh=null, colInfo=[], dateCol=-1;
+const $=id=>document.getElementById(id);
+const fmt=n=>{ if(n==null||n===''||isNaN(n)) return '—';
+  const r=Math.round(n*100)/100; return Math.abs(r)>=1000? r.toLocaleString('en-US',{maximumFractionDigits:1}) : String(r); };
+function err(m){const e=$('err');e.textContent=m;e.style.display='block';}
+function clearErr(){$('err').style.display='none';}
+
+$('sampleBtn').onclick=()=>{
+  const prods=['دهان أبيض سيراميك','دهان رمادي خارجي','دهان أخضر مطفي','دهان أزرق لامع','عازل أسطح','معجون حوائط','دهان أصفر','ورنيش خشب'];
+  const cities=['الإسماعيلية','القاهرة','السويس','بورسعيد','الزقازيق'];
+  const reps=['محمد','أحمد','سارة','محمود'];
+  const hdr=['المنتج','اللون/النوع','المدينة','الكيمياء','الكمية','سعر الوحدة','التاريخ','البائع'];
+  const data=[['المنتج','النوع','المدينة','الكمية','سعر الوحدة','التاريخ','البائع']];
+  let d=new Date('2026-06-01');
+  for(let i=0;i<120;i++){
+    const p=prods[i%prods.length];
+    d=new Date(d.getTime()+ (2+Math.floor(Math.random()*3))*86400000);
+    data.push([p, i%3?'داخلي':'خارجي', cities[i%cities.length], 5+Math.floor(Math.random()*45), 250+Math.floor(Math.random()*900), d.toISOString().slice(0,10), reps[i%reps.length]]);
+  }
+  clearErr(); build(data, 'بيانات مثال (مبيعات دهانات)');
+};
+
+$('file').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  clearErr(); $('loader').style.display='block';
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    try{
+      wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array',cellDates:true});
+      loadSheet(wb.SheetNames[0], f.name);
+    }catch(ex){err('الملف ده مش راضي يتقرأ. جرّب ملف Excel أو CSV سليم.');}
+    $('loader').style.display='none';
+  };
+  rd.readAsArrayBuffer(f);
+};
+
+function loadSheet(name, fname){
+  const ws=wb.Sheets[name];
+  const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null})
+    .filter(r=>r.some(c=>c!=null&&c!==''));
+  if(a.length<2){err('الملف فاضي أو مفيهوش بيانات كفاية.');return;}
+  build(a, fname+' — '+name);
+  if(wb.SheetNames.length>1){
+    $('sheetRow').style.display='flex';
+    $('sheets').innerHTML=wb.SheetNames.map(s=>
+      `<button class="tab ${s===name?'on':''}" onclick="loadSheet('${s.replace(/'/g,"\\'")}','${fname.replace(/'/g,"\\'")}')">${s}</button>`).join('');
+  } else $('sheetRow').style.display='none';
+}
+
+function isDate(v){return v instanceof Date && !isNaN(v);}
+function looksDate(s){return /^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(s)||/^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(s);}
+
+function build(a, title){
+  cols=a[0].map((c,i)=> c==null||c==='' ? 'عمود '+(i+1) : String(c));
+  rows=a.slice(1).map(r=>{const o={};cols.forEach((c,i)=>o[c]=r[i]);return o;});
+  // type detection
+  colInfo=cols.map(c=>{
+    let n=0,t=0,d=0,miss=0,sum=0,min=Infinity,max=-Infinity;const uniq=new Set();
+    rows.forEach(r=>{let v=r[c];
+      if(v==null||v===''){miss++;return;}
+      uniq.add(String(v));
+      if(isDate(v)||(typeof v==='string'&&looksDate(v))) d++;
+      else if(typeof v==='number'||(typeof v==='string'&&v.trim()!==''&&!isNaN(Number(v.replace(/,/g,''))))){
+        n++; const x=typeof v==='number'?v:Number(v.replace(/,/g,'')); sum+=x; if(x<min)min=x; if(x>max)max=x;
+      } else t++;
+    });
+    let type='t'; if(n>0&&n>=t&&n>=d)type='n'; else if(d>0&&d>=t&&d>n)type='d';
+    return {name:c,type,count:rows.length-miss,miss,uniq:uniq.size,sum,min:min===Infinity?null:min,max:max===-Infinity?null:max,avg:n?sum/n:null,n};
+  });
+  dateCol=colInfo.findIndex(c=>c.type==='d');
+  renderOverview(title); renderColTable(); fillSels(); drawChart(); drawTrend(); renderTable(rows);
+  $('app').style.display='block'; $('upCard').querySelector('.up').style.display='none';
+  $('app').scrollIntoView({behavior:'smooth'});
+}
+
+function renderOverview(title){
+  $('sRows').textContent=rows.length.toLocaleString('en-US');
+  $('sCols').textContent=cols.length;
+  $('sNum').textContent=colInfo.filter(c=>c.type==='n').length;
+  $('sMiss').textContent=colInfo.reduce((s,c)=>s+c.miss,0).toLocaleString('en-US');
+  document.title='محلل بيبو | '+title;
+}
+
+function renderColTable(){
+  const tn={n:'<span class="chip n">رقم</span>',t:'<span class="chip t">نص</span>',d:'<span class="chip d">تاريخ</span>'};
+  let h='<tr><th>العمود</th><th>النوع</th><th>مكتوب</th><th>فاضي</th><th>قيم مختلفة</th><th>المجموع</th><th>المتوسط</th><th>أصغر</th><th>أكبر</th></tr>';
+  colInfo.forEach(c=>{
+    h+=`<tr><td><b>${esc(c.name)}</b></td><td>${tn[c.type]}</td><td>${c.count}</td><td>${c.miss||'—'}</td><td>${c.uniq}</td>`+
+       `<td>${c.type==='n'?fmt(c.sum):'—'}</td><td>${c.type==='n'?fmt(c.avg):'—'}</td><td>${c.type==='n'?fmt(c.min):'—'}</td><td>${c.type==='n'?fmt(c.max):'—'}</td></tr>`;
+  });
+  $('colTable').innerHTML=h;
+}
+
+function fillSels(){
+  const cats=colInfo.filter(c=>c.type!=='n');
+  const nums=colInfo.filter(c=>c.type==='n');
+  $('catSel').innerHTML='<option value="">العمود (الأسامي/الفئات)</option>'+cats.map(c=>`<option>${esc(c.name)}</option>`).join('');
+  $('numSel').innerHTML='<option value="">القيمة (الأرقام)</option>'+nums.map(c=>`<option>${esc(c.name)}</option>`).join('');
+  if(cats.length)$('catSel').value=cats[0].name;
+  if(nums.length)$('numSel').value=nums[0].name;
+  $('trendNum').innerHTML='<option value="">القيمة</option>'+nums.map(c=>`<option>${esc(c.name)}</option>`).join('');
+  if(nums.length)$('trendNum').value=nums[0].name;
+  $('trendCard').style.display = dateCol>=0 ? 'block':'none';
+}
+
+function numVal(v){ if(typeof v==='number')return v; const x=Number(String(v).replace(/,/g,'')); return isNaN(x)?0:x; }
+function dateVal(v){ if(isDate(v))return v; const d=new Date(v); return isNaN(d)?null:d; }
+
+function aggregate(cat,num,agg){
+  const m=new Map();
+  rows.forEach(r=>{ let k=r[cat]; if(k==null||k==='')k='(فاضي)';
+    if(isDate(k))k=k.toISOString().slice(0,10);
+    k=String(k);
+    if(!m.has(k))m.set(k,[]);
+    m.get(k).push(agg==='count'?1:numVal(r[num]));
+  });
+  let arr=[...m.entries()].map(([k,v])=>{
+    const s=v.reduce((a,b)=>a+b,0);
+    return [k, agg==='avg'?(v.length?s/v.length:0):(agg==='count'?v.length:s)];
+  });
+  arr.sort((a,b)=>b[1]-a[1]);
+  const top=arr.slice(0,10);
+  if(arr.length>10){ const rest=arr.slice(10).reduce((s,x)=>s+x[1],0); top.push(['باقي ('+(arr.length-10)+')', agg==='avg'?rest/(arr.length-10):rest]); }
+  return top;
+}
+
+function drawChart(){
+  const cat=$('catSel').value, num=$('numSel').value, agg=$('aggSel').value, type=$('chartType').value;
+  if(chart){chart.destroy();chart=null;}
+  if(!cat){$('chartNote').textContent='اختار عمود للأسامي الأول.';return;}
+  if(agg!=='count'&&!num){$('chartNote').textContent='اختار عمود أرقام للقيمة.';return;}
+  const data=aggregate(cat,num,agg);
+  const labels=data.map(x=>x[0]), vals=data.map(x=>Math.round(x[1]*100)/100);
+  const pal=['#c9a24b','#2d3a6b','#1e9e6a','#d64545','#3d52b8','#e6c878','#7a819e','#a97b1f','#5bb8d6','#8a5bb8','#e0876a'];
+  chart=new Chart($('chart'),{type:type==='pie'?'pie':type==='line'?'line':'bar',
+    data:{labels,datasets:[{label:(agg==='count'?'العدد':(agg==='avg'?'متوسط ':'مجموع ')+num),
+      data:vals,backgroundColor:type==='pie'?labels.map((_,i)=>pal[i%pal.length]):'rgba(201,162,75,.85)',
+      borderColor:'#c9a24b',borderWidth:1,fill:type!=='line'?true:'rgba(201,162,75,.15)'}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{legend:{display:type==='pie',position:'bottom',labels:{font:{family:'Tajawal'}}},
+        tooltip:{rtl:true,titleFont:{family:'Tajawal'},bodyFont:{family:'Tajawal'}}},
+      scales:type==='pie'?{}:{x:{ticks:{font:{family:'Tajawal'},maxRotation:45}},y:{beginAtZero:true,ticks:{font:{family:'Tajawal'}}}}}});
+  $('chartNote').textContent=`بي${agg==='count'?'عدّ الصفوف':agg==='avg'?'حسب متوسط «'+num+'»':'جمِع «'+num+'»'} حسب «${cat}» — أكبر 10${data.length>10?' والباقي متجمع':''}.`;
+}
+
+function drawTrend(){
+  if(dateCol<0)return;
+  const dcol=colInfo[dateCol].name, num=$('trendNum').value;
+  if(trendCh){trendCh.destroy();trendCh=null;}
+  const m=new Map();
+  rows.forEach(r=>{const d=dateVal(r[dcol]); if(!d)return;
+    const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    m.set(k,(m.get(k)||0)+(num?numVal(r[num]):1));
+  });
+  const arr=[...m.entries()].sort((a,b)=>a[0]<b[0]?-1:1);
+  if(!arr.length)return;
+  trendCh=new Chart($('trend'),{type:'line',
+    data:{labels:arr.map(x=>x[0]),datasets:[{label:num?('مجموع '+num):'عدد الصفوف',data:arr.map(x=>Math.round(x[1]*100)/100),
+      borderColor:'#2d3a6b',backgroundColor:'rgba(45,58,107,.12)',fill:true,tension:.3}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false},tooltip:{rtl:true}},
+      scales:{x:{ticks:{font:{family:'Tajawal'}}},y:{beginAtZero:true,ticks:{font:{family:'Tajawal'}}}}}});
+}
+
+function renderTable(list){
+  let h='<tr>'+cols.map(c=>`<th>${esc(c)}</th>`).join('')+'</tr>';
+  list.slice(0,100).forEach(r=>{
+    h+='<tr>'+cols.map(c=>{let v=r[c]; if(isDate(v))v=v.toISOString().slice(0,10); return `<td>${v==null?'':esc(String(v))}</td>`;}).join('')+'</tr>';
+  });
+  $('dataTable').innerHTML=h;
+  $('tblNote').textContent=`بتعرض ${Math.min(list.length,100)} من ${list.length} صف${list.length>100?' — كمّل بالبحث':''}.`;
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+$('q').oninput=e=>{
+  const t=e.target.value.trim();
+  if(!t){renderTable(rows);return;}
+  renderTable(rows.filter(r=>cols.some(c=>String(r[c]??'').includes(t))));
+};
+['chartType','catSel','numSel','aggSel'].forEach(id=>$(id).onchange=drawChart);
+$('trendNum').onchange=drawTrend;
+$('newFile').onclick=()=>{ $('app').style.display='none'; $('upCard').querySelector('.up').style.display='block'; $('file').value=''; window.scrollTo({top:0,behavior:'smooth'}); };
+if(location.hash==='#demo')window.addEventListener('load',()=>setTimeout(()=>$('sampleBtn').click(),300));
+$('dlReport').onclick=()=>{
+  const tn={n:'رقم',t:'نص',d:'تاريخ'};
+  const lines=[['العمود','النوع','مكتوب','فاضي','قيم مختلفة','المجموع','المتوسط','أصغر','أكبر'].join(',')];
+  colInfo.forEach(c=>lines.push([c.name,tn[c.type],c.count,c.miss,c.uniq,
+    c.type==='n'?c.sum:'',c.type==='n'?c.avg:'',c.type==='n'?c.min:'',c.type==='n'?c.max:''].join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='تقرير-الأعمدة.csv'; a.click();
+};
+</script>
+</body>
+</html>
