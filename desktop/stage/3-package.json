@@ -1,0 +1,1 @@
+{"name":"mizan-pro-desktop","version":"1.0.0","description":"Mizan Pro desktop","main":"main.js","author":"Mizan Pro","license":"UNLICENSED","dependencies":{"electron":"^33.4.11"},"devDependencies":{"@electron/packager":"^20.3.1"}}
