@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أداة مفاتيح Mizan Pro</title>
+<style>
+body{margin:0;font-family:Segoe UI,Tahoma,Arial,sans-serif;background:#faf7f2;color:#2b2118;line-height:1.7}
+.w{max-width:760px;margin:0 auto;padding:22px 16px 50px}
+h1{font-size:26px;margin:6px 0 2px}
+.card{background:#fff;border:1px solid #e6dccd;border-radius:14px;padding:16px 18px;margin-top:16px}
+.card h2{font-size:17px;margin:0 0 8px}
+input,textarea{width:100%;padding:10px;border:1px solid #cdbfae;border-radius:8px;font:inherit;margin:4px 0 8px;direction:ltr}
+button{background:#9a6b2f;color:#fff;border:0;border-radius:10px;padding:10px 22px;font:inherit;font-weight:700;cursor:pointer}
+button.g{background:#eee;color:#2b2118}
+.out{font:13px Consolas,monospace;word-break:break-all;background:#f6f0e6;border-radius:8px;padding:10px;direction:ltr;min-height:20px}
+.warn{background:#fff6e0;border-color:#efd9a0}
+.ok{color:#2e7d32;font-weight:700}.bad{color:#b3261e;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid #eee;padding:5px;text-align:start}
+</style></head><body><div class="w">
+<h1>أداة مفاتيح Mizan Pro</h1>
+<p style="color:#6b5d4f;margin:0">شغّلها على جهازك أنت بس (من Chrome أو Edge حديث). مش بتتصل بالإنترنت ومش بتبعت حاجة لأي حد.</p>
+
+<div class="card warn"><h2>مهم</h2>
+<ul style="margin:0;padding-inline-start:20px"><li>ملف المفتاح السري (<b>mizan-private-key.json</b>) هو اللي بيخليك تطلّع مفاتيح. أي حد ياخده يقدر يطلّع مفاتيح. <b>متبعتوش لأي حد ولا في أي شات.</b></li>
+<li>لو ضاع الملف ومعندكش نسخة: مش هتقدر تطلّع مفاتيح جديدة (المفاتيح اللي طلعت قبل كده تفضل شغالة). احفظ نسخة على فلاشة وأخرى في مكان تاني.</li></ul></div>
+
+<div class="card"><h2>1) أول مرة بس: إنشاء مفاتيحك</h2>
+<button id="gen" type="button">إنشاء المفتاح السري</button>
+<div id="g1" style="margin-top:8px"></div>
+<p style="margin:8px 0 2px">المفتاح العام (مش سري، ابعته للمطوّر عشان يتحط في البرنامج):</p>
+<div class="out" id="pub"></div></div>
+
+<div class="card"><h2>2) تحميل ملف المفتاح السري</h2>
+<input type="file" id="pf" accept=".json"><div id="g2"></div></div>
+
+<div class="card"><h2>3) إصدار مفتاح لجهاز</h2>
+<label>كود الجهاز (من شاشة التفعيل)</label><input id="mc" placeholder="XXXX-XXXX-XXXX-XXXX">
+<label>اسم الشخص أو الشركة</label><input id="nm" style="direction:rtl">
+<button id="mk" type="button">إصدار المفتاح</button>
+<div id="g3" style="margin-top:8px"></div>
+<div class="out" id="key"></div>
+<button class="g" id="cp" type="button" style="margin-top:8px">نسخ المفتاح</button></div>
+
+<div class="card"><h2>سجل المفاتيح اللي طلعت (على الجهاز ده)</h2>
+<table id="log"><tr><th>التاريخ</th><th>الاسم</th><th>كود الجهاز</th></tr></table>
+<button class="g" id="ex" type="button" style="margin-top:8px">حفظ السجل كملف</button></div>
+
+<script>
+var priv=null,$=function(i){return document.getElementById(i)};
+var b64=function(buf){var s='',a=new Uint8Array(buf);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)};
+var b64u=function(buf){return b64(buf).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+var unb64=function(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+function log(){var L=JSON.parse(localStorage.getItem('mzlog')||'[]'),t=$('log');while(t.rows.length>1)t.deleteRow(1);L.forEach(function(r){var tr=t.insertRow();[r.d,r.n,r.m].forEach(function(x){tr.insertCell().textContent=x})})}
+log();
+function dl(name,text){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click()}
+$('gen').onclick=async function(){
+ try{var k=await crypto.subtle.generateKey({name:'Ed25519'},true,['sign','verify']);
+ var pk=b64(await crypto.subtle.exportKey('spki',k.publicKey)),sk=b64(await crypto.subtle.exportKey('pkcs8',k.privateKey));
+ $('pub').textContent=pk;dl('mizan-private-key.json',JSON.stringify({v:1,pkcs8:sk,spki:pk}));
+ $('g1').innerHTML='<span class="ok">اتنشأ ونزل ملف mizan-private-key.json. احفظه دلوقتي في مكان آمن ونسخة على فلاشة.</span>'}
+ catch(e){$('g1').innerHTML='<span class="bad">المتصفح مش بيدعم التشفير ده. حدّث Chrome أو Edge.</span>'}};
+$('pf').onchange=async function(e){try{var f=e.target.files[0],j=JSON.parse(await f.text());priv=await crypto.subtle.importKey('pkcs8',unb64(j.pkcs8),{name:'Ed25519'},false,['sign']);$('pub').textContent=j.spki;$('g2').innerHTML='<span class="ok">تم تحميل المفتاح السري.</span>'}catch(x){priv=null;$('g2').innerHTML='<span class="bad">الملف غلط.</span>'}};
+$('mk').onclick=async function(){
+ var m=$('mc').value.trim().toUpperCase();
+ if(!priv){$('g3').innerHTML='<span class="bad">حمّل ملف المفتاح السري الأول (خطوة 2).</span>';return}
+ if(!/^[0-9A-F]{4}(-[0-9A-F]{4}){3}$/.test(m)){$('g3').innerHTML='<span class="bad">كود الجهاز لازم يبقى بالشكل XXXX-XXXX-XXXX-XXXX.</span>';return}
+ var n=$('nm').value.trim(),pl=new TextEncoder().encode(JSON.stringify({m:m,n:n,v:1}));
+ var sig=await crypto.subtle.sign({name:'Ed25519'},priv,pl);
+ var key='MZ1-'+b64u(pl)+'.'+b64u(sig);$('key').textContent=key;$('g3').innerHTML='<span class="ok">المفتاح جاهز. ابعته للشخص ده بس.</span>';
+ var L=JSON.parse(localStorage.getItem('mzlog')||'[]');L.push({d:new Date().toISOString().slice(0,10),n:n,m:m});localStorage.setItem('mzlog',JSON.stringify(L));log()};
+$('cp').onclick=function(){navigator.clipboard.writeText($('key').textContent)};
+$('ex').onclick=function(){dl('mizan-keys-log.json',localStorage.getItem('mzlog')||'[]')};
+</script></div></body></html>
