@@ -1,0 +1,46 @@
+name: build-desktop
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-desktop.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Assemble app
+        run: |
+          mkdir -p pkg/app
+          cd desktop/stage
+          for f in *; do
+            b=$(echo "$f" | sed -E 's/^[0-9]+-//')
+            case "$b" in
+              dmain.js) cp "$f" ../../pkg/main.js ;;
+              readme.txt) cp "$f" ../../readme.txt ;;
+              app-*) cp "$f" "../../pkg/app/${b#app-}" ;;
+              *) cp "$f" "../../pkg/$b" ;;
+            esac
+          done
+          ls -R ../../pkg
+      - name: Package for Windows
+        run: |
+          cd pkg
+          npm i --no-audit --no-fund --no-save @electron/packager
+          npx @electron/packager . MizanPro --platform=win32 --arch=x64 --out=../dist --overwrite --electron-version=33.4.11 --ignore='^/node_modules'
+          cp ../readme.txt ../dist/MizanPro-win32-x64/README-AR.txt
+          cd ../dist
+          test -f MizanPro-win32-x64/MizanPro.exe
+          zip -qr MizanPro-win32-x64.zip MizanPro-win32-x64
+          ls -l MizanPro-win32-x64.zip
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete desktop-latest --yes --cleanup-tag || true
+          gh release create desktop-latest dist/MizanPro-win32-x64.zip --title "Mizan Pro Desktop (Windows, unsigned)" --notes "Windows desktop build. Unzip and run MizanPro.exe. Unsigned, Windows may show a warning. Data is saved in Documents/MizanPro."
