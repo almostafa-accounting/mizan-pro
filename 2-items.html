@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أصنافي | برنامج الأصناف بالكود</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#9a6b2f"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="items.webmanifest">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:#faf7f2;color:#2b2118;line-height:1.6}
+.w{max-width:980px;margin:0 auto;padding:18px 14px 50px}
+h1{font-size:26px;margin:6px 0 2px}.sub{color:#6b5d4f;margin:0 0 14px}
+.card{background:#fff;border:1px solid #e6dccd;border-radius:14px;padding:14px 16px;margin-top:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{font-size:13px;color:#6b5d4f;display:block;margin-bottom:2px}
+input{width:100%;padding:10px;border:1px solid #cdbfae;border-radius:8px;font:inherit;background:#fff}
+input:focus{outline:2px solid #e3c48d;border-color:#9a6b2f}
+button{background:#9a6b2f;color:#fff;border:0;border-radius:10px;padding:10px 20px;font:inherit;font-weight:700;cursor:pointer}
+button.g{background:#efe7da;color:#2b2118}button.r{background:#f6e0dd;color:#9b2a1d;padding:5px 12px;font-size:13px}button.e{background:#efe7da;color:#2b2118;padding:5px 12px;font-size:13px}
+.msg{min-height:22px;margin-top:8px;font-weight:700}.ok{color:#2e7d32}.bad{color:#b3261e}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th{background:#f3ece1;text-align:start;padding:8px;font-size:14px}
+td{padding:8px;border-bottom:1px solid #f0e8db;vertical-align:middle}
+td.c{font:700 15px Consolas,monospace;direction:ltr;text-align:start;white-space:nowrap}
+mark{background:#ffe9a8;border-radius:3px}
+.top{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top input{flex:1;min-width:200px}
+.cnt{color:#6b5d4f;font-size:14px}
+.empty{text-align:center;color:#8a7c6d;padding:26px}
+.tip{font-size:13px;color:#6b5d4f;margin-top:8px}
+@media(max-width:640px){th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6){display:none}}
+</style></head><body><div class="w">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h1>أصنافي</h1><button class="g" id="inst" type="button" style="display:none">ثبّته كبرنامج</button></div>
+<p class="sub">ضيف الصنف بالكود، وليه اسم تاني انت عارفه. ابحث بأي واحد منهم (الكود أو الاسم أو الاسم التاني).</p>
+
+<div class="card"><div class="row">
+<div><label>الكود *</label><input id="code" placeholder="مثال: 004508" autocomplete="off"></div>
+<div><label>اسم الصنف *</label><input id="name" placeholder="مثال: شيكارة معجون دايتون" autocomplete="off"></div>
+<div><label>الاسم التاني (اللي انت عارفه)</label><input id="alias" placeholder="مثال: شيكارة دايتون" autocomplete="off"></div>
+<div><label>الوحدة (اختياري)</label><input id="unit" placeholder="اختياري" autocomplete="off"></div>
+<div><label>السعر (اختياري)</label><input id="price" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+</div>
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="add" type="button">إضافة الصنف</button><button class="g" id="ex" type="button">حط مثال</button><button class="g" id="clr" type="button">مسح الخانات</button></div>
+<div class="msg" id="msg" role="status"></div>
+<div class="tip">تقدر تضيف أكتر من اسم تاني بفاصلة (،). لو عندك قارئ باركود، اضغط في خانة الكود وامسح، وهينزل الكود لوحده.</div></div>
+
+<div class="card"><div class="top"><input id="q" placeholder="ابحث بالكود أو الاسم أو الاسم التاني..."><span class="cnt" id="cnt"></span></div>
+<table><thead><tr><th>الكود</th><th>الاسم</th><th>الاسم التاني</th><th></th><th>الوحدة</th><th>السعر</th></tr></thead><tbody id="tb"></tbody></table>
+<div class="empty" id="empty" style="display:none">مفيش أصناف لسه. اكتب أول صنف فوق.</div>
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="g" id="exp" type="button">تصدير Excel (CSV)</button><button class="g" id="impb" type="button">استيراد من Excel/CSV</button><input type="file" id="imp" accept=".csv,.txt" style="display:none"></div>
+<div class="tip">الأصناف بتتحفظ في المتصفح ده على الجهاز ده بس (مش على سيرفر). اعمل تصدير كل فترة كنسخة احتياطية.</div></div>
+</div>
+<script>
+var KEY='mz-items-v1',$=function(i){return document.getElementById(i)},items=[];
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){show('مش قادر أحفظ في المتصفح (المساحة أو الخصوصية).',1)}}
+function norm(s){return String(s||'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/\s+/g,' ').trim()}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(t,bad){$('msg').className='msg '+(bad?'bad':'ok');$('msg').textContent=t}
+function hl(text,q){var t=String(text||'');if(!q)return esc(t);var n=norm(t),i=n.indexOf(q);if(i<0||n.length!==t.length)return esc(t);return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
+var editing=null;
+function render(){var q=norm($('q').value),L=items.filter(function(it){return !q||norm(it.code).indexOf(q)>=0||norm(it.name).indexOf(q)>=0||norm(it.alias).indexOf(q)>=0});
+ $('cnt').textContent=q?(L.length+' من '+items.length):(items.length+' صنف');
+ $('empty').style.display=items.length?'none':'block';
+ $('tb').innerHTML=L.map(function(it){var i=items.indexOf(it);return '<tr><td class="c">'+hl(it.code,q)+'</td><td>'+hl(it.name,q)+'</td><td>'+hl(it.alias,q)+'</td><td style="white-space:nowrap"><button class="e" data-e="'+i+'">تعديل</button> <button class="r" data-d="'+i+'">حذف</button></td><td>'+esc(it.unit)+'</td><td>'+esc(it.price)+'</td></tr>'}).join('')}
+function clr(){['code','name','alias','unit','price'].forEach(function(i){$(i).value=''});editing=null;$('add').textContent='إضافة الصنف';$('code').focus()}
+function add(){var c=$('code').value.trim(),n=$('name').value.trim();
+ if(!c){show('اكتب الكود.',1);$('code').focus();return}if(!n){show('اكتب اسم الصنف.',1);$('name').focus();return}
+ var dup=items.findIndex(function(it,i){return norm(it.code)===norm(c)&&i!==editing});
+ if(dup>=0){show('الكود ده موجود قبل كده: '+items[dup].name,1);return}
+ var o={code:c,name:n,alias:$('alias').value.trim(),unit:$('unit').value.trim(),price:$('price').value.trim()};
+ if(editing!==null){items[editing]=o;show('اتعدّل: '+n)}else{items.unshift(o);show('اتضاف: '+n)}
+ save();clr();render()}
+$('add').onclick=add;$('clr').onclick=function(){clr();show('')};
+$('ex').onclick=function(){$('code').value='004508';$('name').value='شيكارة معجون دايتون';$('alias').value='شيكارة دايتون';$('unit').value='';$('price').value='';show('ده مثال. دوس «إضافة الصنف» عشان يتحفظ.')};
+['code','name','alias','unit','price'].forEach(function(i){$(i).addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}})});
+$('q').oninput=render;
+$('tb').onclick=function(e){var d=e.target.getAttribute('data-d'),ed=e.target.getAttribute('data-e');
+ if(d!==null){var it=items[+d];if(confirm('تحذف '+it.name+'؟')){items.splice(+d,1);save();render();show('اتحذف.')}}
+ if(ed!==null){var t=items[+ed];editing=+ed;$('code').value=t.code;$('name').value=t.name;$('alias').value=t.alias||'';$('unit').value=t.unit||'';$('price').value=t.price||'';$('add').textContent='حفظ التعديل';window.scrollTo(0,0);$('name').focus()}};
+function csvq(s){s=String(s==null?'':s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+$('exp').onclick=function(){if(!items.length){show('مفيش أصناف تتصدّر.',1);return}
+ var t='\ufeff'+['الكود','الاسم','الاسم التاني','الوحدة','السعر'].join(',')+'\r\n'+items.map(function(it){return [/^0\d+$/.test(it.code)?'="'+it.code+'"':it.code,it.name,it.alias,it.unit,it.price].map(csvq).join(',')}).join('\r\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download='items-'+new Date().toISOString().slice(0,10)+'.csv';a.click()};
+function parseCSV(t){var r=[],row=[],f='',q=false;t=t.replace(/^\ufeff/,'');for(var i=0;i<t.length;i++){var c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','||c==';'||c=='\t'){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);r.push(row);row=[];f=''}else f+=c}row.push(f);if(row.length>1||row[0])r.push(row);return r}
+$('impb').onclick=function(){$('imp').click()};
+$('imp').onchange=function(e){var f=e.target.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){var R=parseCSV(String(rd.result)),n=0,s=0;
+ R.forEach(function(r,i){var c=(r[0]||'').trim().replace(/^="(.*)"$/,'$1'),nm=(r[1]||'').trim();if(i===0&&(c==='الكود'||/^code$/i.test(c)))return;if(!c||!nm){s++;return}
+  if(items.some(function(it){return norm(it.code)===norm(c)})){s++;return}items.push({code:c,name:nm,alias:(r[2]||'').trim(),unit:(r[3]||'').trim(),price:(r[4]||'').trim()});n++});
+ save();render();show('اتضاف '+n+' صنف'+(s?' وتخطّيت '+s+' (كود مكرر أو ناقص).':'.'),0);e.target.value=''};rd.readAsText(f,'utf-8')};
+var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;$('inst').style.display=''});
+var ios=/iphone|ipad/i.test(navigator.userAgent),st=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(ios&&!st)$('inst').style.display='';
+$('inst').onclick=function(){if(dp){dp.prompt();dp=null;$('inst').style.display='none'}else show('على الآيفون: زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية». على أندرويد: قائمة النقط ثم «تثبيت التطبيق».')};
+window.addEventListener('appinstalled',function(){$('inst').style.display='none';show('اتثبّت. هتلاقيه في برامج جهازك.')});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('items-sw.js',{scope:'./items.html'}).catch(function(){});
+render();
+</script></body></html>
