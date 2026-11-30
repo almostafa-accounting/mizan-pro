@@ -1,0 +1,81 @@
+name: build-installer
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/*build-installer.yml'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Assemble app
+        run: |
+          mkdir -p pkg/app
+          cd desktop/stage
+          for f in *; do
+            b=$(echo "$f" | sed -E 's/^[0-9]+-//')
+            case "$b" in
+              dmain.js) cp "$f" ../../pkg/main.js ;;
+              readme.txt) cp "$f" ../../readme.txt ;;
+              app-*) cp "$f" "../../pkg/app/${b#app-}" ;;
+              *) cp "$f" "../../pkg/$b" ;;
+            esac
+          done
+          ls -R ../../pkg
+      - name: Build one-file installer
+        run: |
+          cd pkg
+          node -e '
+          const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json","utf8"));
+          p.version="1.0.0";p.dependencies={};p.devDependencies={};
+          p.build={appId:"com.mizanpro.desktop",productName:"Mizan Pro",artifactName:"MizanPro-Setup.${ext}",directories:{output:"dist"},files:["main.js","preload.js","app/**/*"],win:{target:[{target:"nsis",arch:["x64"]}],icon:"app/icon-512.png"},nsis:{oneClick:true,perMachine:false,runAfterFinish:true,createDesktopShortcut:true,createStartMenuShortcut:true}};
+          fs.writeFileSync("package.json",JSON.stringify(p,null,1));'
+          npm i --no-audit --no-fund --save-dev electron@33.4.11 electron-builder
+          npx electron-builder --win nsis --x64 --publish never
+          ls -l dist
+          test -f dist/MizanPro-Setup.exe
+          sha1sum dist/MizanPro-Setup.exe
+      - name: Smoke test on Windows (silent install, license check, launch)
+        id: smoke
+        continue-on-error: true
+        run: |
+          cd pkg/dist
+          ./MizanPro-Setup.exe /S
+          sleep 25
+          EXE=$(find "$LOCALAPPDATA/Programs" -iname 'Mizan Pro.exe' | head -1)
+          echo "installed: $EXE"
+          test -n "$EXE"
+          D="$RUNNER_TEMP/mzdata"; mkdir -p "$D"; W=$(cygpath -w "$D")
+          run_self() { rm -f "$D/$1.json"; MIZAN_DATA="$W" MIZAN_LIC_SELFTEST="$(cygpath -w "$D/$1.json")" MIZAN_TEST_PUB="$2" "$EXE" & for i in $(seq 1 30); do [ -s "$D/$1.json" ] && break; sleep 2; done; cat "$D/$1.json"; echo; }
+          run_self st1 ""
+          MC=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).machine)' "$D/st1.json")
+          grep -q '"licensed":false' "$D/st1.json"
+          node -e '
+          const c=require("crypto"),fs=require("fs");const k=c.generateKeyPairSync("ed25519");
+          const pl=Buffer.from(JSON.stringify({m:process.argv[2],n:"ci",v:1}));
+          fs.writeFileSync(process.argv[1]+"/license.key","MZ1-"+pl.toString("base64url")+"."+c.sign(null,pl,k.privateKey).toString("base64url"));
+          fs.writeFileSync(process.argv[1]+"/pub.txt",k.publicKey.export({type:"spki",format:"der"}).toString("base64"));' "$D" "$MC"
+          run_self st2 "$(cat "$D/pub.txt")"
+          grep -q '"licensed":true' "$D/st2.json"
+          rm -f "$D/license.key"
+          MIZAN_DATA="$W" "$EXE" &
+          sleep 15
+          tasklist | grep -i 'Mizan Pro' | head -3
+          tasklist | grep -qi 'Mizan Pro'
+          taskkill //F //IM "Mizan Pro.exe" || true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SMOKE: ${{ steps.smoke.outcome }}
+        run: |
+          gh release delete desktop-latest --yes --cleanup-tag || true
+          gh release create desktop-latest pkg/dist/MizanPro-Setup.exe --title "Mizan Pro Desktop Installer (Windows, unsigned)" --notes "Download MizanPro-Setup.exe and double click. It installs directly, no unzip. Needs a license key per computer. Unsigned, so Windows may show a warning (More info, then Run anyway). Data is saved in Documents/MizanPro. CI Windows smoke test: $SMOKE"
