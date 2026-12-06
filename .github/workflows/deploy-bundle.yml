@@ -1,0 +1,27 @@
+name: deploy-bundle
+on:
+  push:
+    paths:
+      - '[0-9]*-main.js'
+permissions:
+  contents: write
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Promote uploaded bundle to main.js
+        run: |
+          git config user.name "mizan-deploy"
+          git config user.email "deploy@users.noreply.github.com"
+          shopt -s nullglob
+          files=([0-9]*-main.js)
+          if [ ${#files[@]} -eq 0 ]; then echo "no bundle to promote"; exit 0; fi
+          f="${files[0]}"
+          echo "promoting $f"
+          cp "$f" main.js
+          git rm -q --cached "$f"
+          rm -f "$f"
+          git add main.js
+          git commit -m "Publish bundle $f as main.js"
+          git push
