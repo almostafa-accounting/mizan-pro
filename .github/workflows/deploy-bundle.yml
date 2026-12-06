@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - '[0-9]*-main.js'
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
