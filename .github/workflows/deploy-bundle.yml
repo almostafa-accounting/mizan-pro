@@ -1,28 +1,116 @@
 name: deploy-bundle
 on:
-  push:
-    paths:
-      - '[0-9]*-main.js'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'promote = publish a version-named bundle, rollback = restore previous/main.js'
+        type: choice
+        options:
+          - promote
+          - rollback
+        default: promote
+      version:
+        description: 'Version inside the bundle, e.g. v2026-12-05.10 (promote only)'
+        required: false
+        default: ''
+      bundle:
+        description: 'Repository file to promote, e.g. main-v2026-12-05.10.js (promote only)'
+        required: false
+        default: ''
 permissions:
   contents: write
+concurrency:
+  group: deploy-bundle
+  cancel-in-progress: false
 jobs:
-  promote:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Promote uploaded bundle to main.js
+        with:
+          fetch-depth: 0
+      - name: Validate candidate bundle
+        if: inputs.mode == 'promote'
+        env:
+          VERSION: ${{ inputs.version }}
+          BUNDLE: ${{ inputs.bundle }}
         run: |
+          set -euo pipefail
+          if [ -z "$VERSION" ] || [ -z "$BUNDLE" ]; then echo "::error::version and bundle are required for promote"; exit 1; fi
+          if [ ! -f "$BUNDLE" ]; then echo "::error::$BUNDLE not found in repository root"; exit 1; fi
+          pending=$(ls -1 main-v*.js 2>/dev/null || true)
+          count=$(printf '%s' "$pending" | grep -c . || true)
+          echo "pending version-named bundles: $count"
+          printf '%s\n' "$pending"
+          if [ "$count" -ne 1 ]; then echo "::error::expected exactly one pending main-v*.js bundle, found $count - remove the stale ones first"; exit 1; fi
+          if [ "$pending" != "$BUNDLE" ]; then echo "::error::the pending bundle is $pending, not the requested $BUNDLE"; exit 1; fi
+          case "$BUNDLE" in *"$VERSION"*) ;; *) echo "::error::the bundle file name must contain $VERSION"; exit 1 ;; esac
+          size=$(stat -c%s "$BUNDLE")
+          echo "candidate size: $size bytes"
+          if [ "$size" -lt 500000 ]; then echo "::error::refusing to promote a $size byte bundle (floor 500000)"; exit 1; fi
+          if ! grep -qF -- "$VERSION" "$BUNDLE"; then echo "::error::the version $VERSION is not inside $BUNDLE"; exit 1; fi
+          versions=$(grep -oE 'v2026-[0-9]{2}-[0-9]{2}\.[0-9]+' "$BUNDLE" | sort -u | tr '\n' ' ' | sed 's/ *$//')
+          echo "version strings inside the bundle: $versions"
+          if [ "$versions" != "$VERSION" ]; then echo "::error::the bundle carries unexpected version strings ($versions); expected only $VERSION"; exit 1; fi
+          echo "validation passed"
+      - name: Publish bundle
+        if: inputs.mode == 'promote'
+        env:
+          VERSION: ${{ inputs.version }}
+          BUNDLE: ${{ inputs.bundle }}
+        run: |
+          set -euo pipefail
           git config user.name "mizan-deploy"
           git config user.email "deploy@users.noreply.github.com"
-          shopt -s nullglob
-          files=([0-9]*-main.js)
-          if [ ${#files[@]} -eq 0 ]; then echo "no bundle to promote"; exit 0; fi
-          f="${files[0]}"
-          echo "promoting $f"
-          cp "$f" main.js
-          git rm -q --cached "$f"
-          rm -f "$f"
+          prev=$(git rev-parse HEAD)
+          stamp=$(date -u +%Y%m%dT%H%M%S)
+          git tag -fa "known-good-$stamp" -m "known good main.js before $VERSION" "$prev"
+          mkdir -p previous
+          if git cat-file -e "$prev:main.js" 2>/dev/null; then git show "$prev:main.js" > previous/main.js; fi
+          cp "$BUNDLE" main.js
+          git rm -q --cached "$BUNDLE"
+          rm -f "$BUNDLE"
           git add main.js
-          git commit -m "Publish bundle $f as main.js"
-          git push
+          if [ -s previous/main.js ]; then git add previous/main.js; else rm -f previous/main.js; fi
+          git commit -m "Publish $VERSION as main.js (bundle $BUNDLE)"
+          git push origin HEAD:main --follow-tags
+          {
+            echo "### Published $VERSION"
+            echo "- bundle: $BUNDLE ($(stat -c%s main.js) bytes)"
+            echo "- commit: $(git rev-parse HEAD)"
+            echo "- rollback tag: known-good-$stamp ($prev)"
+            echo "- previous file kept at previous/main.js"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Roll back to previous bundle
+        if: inputs.mode == 'rollback'
+        run: |
+          set -euo pipefail
+          if [ ! -s previous/main.js ]; then echo "::error::previous/main.js is missing or empty, cannot roll back automatically"; exit 1; fi
+          git config user.name "mizan-deploy"
+          git config user.email "deploy@users.noreply.github.com"
+          cp previous/main.js main.js
+          git add main.js
+          git commit -m "Roll back main.js to the previous known-good bundle"
+          git push origin HEAD:main
+          echo "### Rolled back main.js ($(stat -c%s main.js) bytes)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify the served file
+        run: |
+          set -euo pipefail
+          want=$(stat -c%s main.js)
+          if [ "$want" -lt 500000 ]; then echo "::error::committed main.js is only $want bytes"; exit 1; fi
+          url="https://mohamed0mostafa30-spec.github.io/mizan-pro/main.js"
+          echo "expecting $want bytes from $url"
+          for i in $(seq 1 24); do
+            sleep 15
+            code=$(curl -s -o /tmp/served.js -w '%{http_code}' "$url?cb=$RANDOM$i" || true)
+            got=$(stat -c%s /tmp/served.js 2>/dev/null || echo 0)
+            echo "attempt $i: http=$code size=$got"
+            if [ "$code" = "200" ] && [ "$got" = "$want" ]; then
+              if [ -n "${{ inputs.version }}" ] && ! grep -qF -- "${{ inputs.version }}" /tmp/served.js; then echo "size matches but ${{ inputs.version }} is not inside the served file, still waiting"; continue; fi
+              echo "verified: $url serves $got bytes"
+              echo "- verified live: $url serves $got bytes" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::the live main.js did not match the committed $want bytes within about 6 minutes - run this workflow again with mode=rollback"
+          exit 1
