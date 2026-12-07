@@ -38,11 +38,11 @@ jobs:
           set -euo pipefail
           if [ -z "$VERSION" ] || [ -z "$BUNDLE" ]; then echo "::error::version and bundle are required for promote"; exit 1; fi
           if [ ! -f "$BUNDLE" ]; then echo "::error::$BUNDLE not found in repository root"; exit 1; fi
-          pending=$(ls -1 main-v*.js 2>/dev/null || true)
+          pending=$(ls -1 *main-v*.js 2>/dev/null || true)
           count=$(printf '%s' "$pending" | grep -c . || true)
           echo "pending version-named bundles: $count"
           printf '%s\n' "$pending"
-          if [ "$count" -ne 1 ]; then echo "::error::expected exactly one pending main-v*.js bundle, found $count - remove the stale ones first"; exit 1; fi
+          if [ "$count" -ne 1 ]; then echo "::error::expected exactly one pending *main-v*.js bundle, found $count - remove the stale ones first"; exit 1; fi
           if [ "$pending" != "$BUNDLE" ]; then echo "::error::the pending bundle is $pending, not the requested $BUNDLE"; exit 1; fi
           case "$BUNDLE" in *"$VERSION"*) ;; *) echo "::error::the bundle file name must contain $VERSION"; exit 1 ;; esac
           size=$(stat -c%s "$BUNDLE")
