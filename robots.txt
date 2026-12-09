@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /app/
-
-Sitemap: https://almostafa-accounting.github.io/mizan-pro/sitemap.xml
