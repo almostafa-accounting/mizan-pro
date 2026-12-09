@@ -30,8 +30,7 @@ button:disabled{opacity:.6}
   <div id="app">
     <p>املأ البيانات وهنعمل لك شركة على السيرفر جاهزة في دقيقة. مفيش دفع ومفيش كارت.</p>
     <label>اسم الشركة<input id="co" autocomplete="organization" placeholder="مثال: دهانات النور"></label>
-    <label>كود الشركة (إنجليزي صغير وأرقام، 3 لـ 30)<input id="slug" autocomplete="off" autocapitalize="none" placeholder="nour"></label>
-    <label>اسم المدير (إنجليزي صغير، 3 لـ 30)<input id="adm" autocomplete="username" autocapitalize="none" placeholder="ahmed"></label>
+    <label>الإيميل (هو اللي هتدخل بيه في أي وقت)<input id="em" type="email" autocomplete="email" autocapitalize="none" placeholder="you@example.com"></label>
     <label>كلمة المرور (8 حروف على الأقل)<input id="pw" type="password" autocomplete="new-password"></label>
     <label>تأكيد كلمة المرور<input id="pw2" type="password" autocomplete="new-password"></label>
     <label>رقم واتساب للتواصل (اختياري)<input id="wa" inputmode="tel" placeholder="+2010..."></label>
@@ -59,6 +58,8 @@ const code=(q.get('trial')||'').trim();
 const el=id=>document.getElementById(id);
 const msg=el('msg');
 const err=t=>{msg.className='err';msg.textContent=t};
+const h36=async s=>{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));const u=new Uint8Array(d);let h='';for(let i=0;i<8;i++)h+=u[i].toString(16).padStart(2,'0');return BigInt('0x'+h).toString(36).slice(0,10).padStart(3,'0')};
+const derive=async e=>({slug:'t'+await h36('mizan-slug|'+e),user:'u'+await h36('mizan-user|'+e)});
 const fmt=d=>{try{return new Date(d).toLocaleDateString('ar-EG',{year:'numeric',month:'long',day:'numeric'})}catch{return String(d)}};
 if(!code||code==='1'||code==='true'){
   msg.className='err';
@@ -69,18 +70,18 @@ if(!code||code==='1'||code==='true'){
   try{ sb.rpc('mz_trial_purge',{p_dry:false}).then(()=>{},()=>{}); }catch(e){}
 }
 el('go').onclick=async()=>{
-  const co=el('co').value.trim(), slug=el('slug').value.trim().toLowerCase(), adm=el('adm').value.trim().toLowerCase();
+  const co=el('co').value.trim(), em=(el('em').value||'').trim().toLowerCase();
   const pw=el('pw').value, pw2=el('pw2').value, wa=el('wa').value.trim();
   if(!co) return err('اكتب اسم الشركة.');
-  if(!/^[a-z0-9]{3,30}$/.test(slug)) return err('كود الشركة: حروف إنجليزية صغيرة وأرقام بس، من 3 لـ 30، من غير مسافات.');
-  if(!/^[a-z0-9]{3,30}$/.test(adm)) return err('اسم المدير: حروف إنجليزية صغيرة وأرقام بس، من 3 لـ 30.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return err('اكتب إيميل صحيح (مثال: ahmed@gmail.com).');
   if(pw.length<8) return err('كلمة المرور 8 حروف على الأقل.');
   if(pw!==pw2) return err('كلمتا المرور غير متطابقتين.');
   el('go').disabled=true; el('go').textContent='جاري التجهيز...';
+  const acc=await derive(em); const slug=acc.slug, adm=acc.user;
   const {data,error}=await sb.rpc('mz_trial_create',{p_code:code,p_company:co,p_slug:slug,p_admin:adm,p_contact:wa||null});
   if(error){el('go').disabled=false;el('go').textContent='ابدأ التجربة';return err('تعذر الاتصال بالسيرفر: '+error.message)}
   if(!data||!data.ok){
-    const m={code:'كود التجربة غلط أو اللينك قديم.',slug:'كود الشركة غير صالح (أو محجوز).',slug_taken:'كود الشركة ده محجوز، جرّب غيره.',admin:'اسم المدير غير صالح.',company:'اكتب اسم الشركة.',cap:'وصلنا الحد اليومي للتجارب، جرّب بكرة أو كلّمنا على واتساب.'};
+    const m={code:'كود التجربة غلط أو اللينك قديم.',slug:'كود الشركة غير صالح (أو محجوز).',slug_taken:'الإيميل ده اتعملت بيه شركة قبل كده. جرّب تدخل بيه من صفحة البرنامج بكلمة المرور بتاعتك، أو كلّمنا على واتساب.',admin:'اسم المدير غير صالح.',company:'اكتب اسم الشركة.',cap:'وصلنا الحد اليومي للتجارب، جرّب بكرة أو كلّمنا على واتساب.'};
     el('go').disabled=false; el('go').textContent='ابدأ التجربة';
     return err(m[data&&data.error]||'تعذر إنشاء التجربة.');
   }
@@ -92,8 +93,7 @@ el('go').onclick=async()=>{
   document.querySelector('.card').innerHTML='<h1>تم! شركتك جاهزة</h1>'+
    '<div class="ok">'+
    '<div class="kv"><span>الشركة</span><b>'+co+'</b></div>'+
-   '<div class="kv"><span>كود الشركة</span><b>'+slug+'</b></div>'+
-   '<div class="kv"><span>اسم المدير</span><b>'+adm+'</b></div>'+
+   '<div class="kv"><span>الإيميل</span><b>'+em+'</b></div>'+
    '<div class="kv"><span>تاريخ بداية التجربة</span><b>'+fmt(new Date())+'</b></div>'+
    '<div class="kv"><span>تاريخ انتهاء التجربة</span><b>'+fmt(ends)+'</b></div>'+
    '<div class="kv"><span>تاريخ الحذف المتوقع</span><b>'+fmt(del)+'</b></div>'+
@@ -101,7 +101,7 @@ el('go').onclick=async()=>{
    '<div class="note"><b>مهم:</b><ul>'+
    '<li>بعد '+fmt(ends)+' الحساب بيتقفل، وبعد كده بيتمسح (تاريخ الحذف المتوقع '+fmt(del)+'). <b>مفيش استرجاع بعد الحذف.</b></li>'+
    '<li>نزّل نسخة من بياناتك من جوه البرنامج: «إعدادات الشركة ← نسخة احتياطية» قبل تاريخ الانتهاء.</li>'+
-   '<li>ادخل في أي وقت من صفحة البرنامج بكود الشركة <b>'+slug+'</b> واسم المدير <b>'+adm+'</b> وكلمة المرور اللي اخترتها.</li>'+
+   '<li>ادخل في أي وقت من صفحة البرنامج بنفس الإيميل <b>'+em+'</b> وكلمة المرور اللي اخترتها — البرنامج هيفتكرك ومش هيسألك تاني.</li>'+
    '<li>لو حبيت تكمل بعد التجربة، كلّمنا على واتساب قبل تاريخ الانتهاء.</li>'+
    '</ul></div>'+
    '<button id="enter">ادخل البرنامج الآن</button>'+
