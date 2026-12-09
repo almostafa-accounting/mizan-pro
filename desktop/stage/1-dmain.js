@@ -51,7 +51,7 @@ ipcMain.handle('mz-export', async (e, t) => {
 ipcMain.handle('mz-clear-mirror', () => { setCfg({ mirror: '' }); mirrorErr = ''; return true; });
 // ---- License: offline signed key bound to this computer's code. Free, but a determined person can patch the app (see readme).
 const crypto = require('crypto');
-const PUB = process.env.MIZAN_LIC_SELFTEST && process.env.MIZAN_TEST_PUB ? process.env.MIZAN_TEST_PUB : 'MCowBQYDK2VwAyEAhbdrIHSKMnmJ25N5TC6gUxNiYkQvTlw76pkMtmLiaAk=';
+const PUB = process.env.MIZAN_LIC_SELFTEST && process.env.MIZAN_TEST_PUB ? process.env.MIZAN_TEST_PUB : 'MCowBQYDK2VwAyEAFdrsBzeelc8DBlN7MlqJVzJzJRY2Vwe9gWaIC7hPyNM=';
 const LIC = path.join(root, 'license.key');
 function rawId() {
   try {
@@ -68,17 +68,26 @@ function checkKey(k) {
     k = String(k || '').trim(); if (!k.startsWith('MZ1-')) return false;
     const [a, b] = k.slice(4).split('.'); const pl = Buffer.from(a, 'base64url');
     const ok = crypto.verify(null, pl, crypto.createPublicKey({ key: Buffer.from(PUB, 'base64'), format: 'der', type: 'spki' }), Buffer.from(b, 'base64url'));
-    return ok && JSON.parse(pl.toString()).m === machineCode();
+    const p = JSON.parse(pl.toString());
+    const mm = p && p.m;
+    return ok && (!mm || mm === '*' || mm === machineCode());
   } catch (e) { return false; }
 }
-const licensed = () => { try { return checkKey(fs.readFileSync(LIC, 'utf8')); } catch (e) { return false; } };
+// license.key holds either a raw key or {k,m}: the key plus the machine code it was first activated on (one computer).
+const licensed = () => { try {
+  const raw = fs.readFileSync(LIC, 'utf8').trim();
+  let k = raw, bound = '';
+  if (raw.startsWith('{')) { const r = JSON.parse(raw); k = r.k || ''; bound = r.m || ''; }
+  if (!checkKey(k)) return false;
+  return !bound || bound === machineCode();
+} catch (e) { return false; } };
 function askLicense() {
   return new Promise((res) => {
     const w = new BrowserWindow({ width: 560, height: 420, title: 'Mizan Pro - تفعيل', autoHideMenuBar: true, resizable: false, webPreferences: { nodeIntegration: true, contextIsolation: false } });
     const code = machineCode();
     const html = '<!doctype html><meta charset=utf-8><body dir=rtl style="font-family:Segoe UI,Tahoma,sans-serif;margin:0;padding:26px;background:#faf7f2;color:#2b2118"><h2 style="margin:0 0 6px">تفعيل Mizan Pro</h2><p style="margin:0 0 14px;color:#6b5d4f">البرنامج محتاج مفتاح تفعيل خاص بالجهاز ده. ابعت الكود ده لصاحب البرنامج وهيبعتلك المفتاح.</p><div style="background:#fff;border:1px solid #e0d6c8;border-radius:10px;padding:12px;font:700 20px Consolas,monospace;text-align:center;letter-spacing:2px;direction:ltr" id=c title="اضغط للنسخ">' + code + '</div><p style="margin:14px 0 6px">مفتاح التفعيل:</p><textarea id=k rows=4 style="width:100%;box-sizing:border-box;direction:ltr;font:13px Consolas,monospace;border:1px solid #cdbfae;border-radius:8px;padding:8px"></textarea><div id=m style="color:#b3261e;min-height:22px;margin:6px 0"></div><button id=b style="background:#9a6b2f;color:#fff;border:0;border-radius:8px;padding:10px 26px;font-size:15px;cursor:pointer">تفعيل</button> <button id=x style="background:#eee;border:0;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer">إغلاق</button><script>const {ipcRenderer,clipboard}=require("electron");document.getElementById("c").onclick=()=>clipboard.writeText(document.getElementById("c").textContent);document.getElementById("x").onclick=()=>ipcRenderer.send("lic-close");document.getElementById("b").onclick=async()=>{const r=await ipcRenderer.invoke("lic-try",document.getElementById("k").value);if(!r)document.getElementById("m").textContent="المفتاح غلط أو مش للجهاز ده."}</script>';
     let done = false; const fin = (v) => { if (done) return; done = true; ipcMain.removeHandler('lic-try'); ipcMain.removeAllListeners('lic-close'); res(v); try { w.destroy(); } catch (e) {} };
-    ipcMain.handle('lic-try', (e, k) => { if (!checkKey(k)) return false; fs.writeFileSync(LIC, String(k).trim()); fin(true); return true; });
+    ipcMain.handle('lic-try', (e, k) => { if (!checkKey(k)) return false; fs.writeFileSync(LIC, JSON.stringify({ k: String(k).trim(), m: machineCode() })); fin(true); return true; });
     ipcMain.on('lic-close', () => fin(false)); w.on('closed', () => fin(false));
     w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
   });
