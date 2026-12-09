@@ -2,32 +2,151 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Mizan Pro | برنامج محاسبة</title>
-<meta name="application-name" content="Mizan Pro">
-<meta name="apple-mobile-web-app-title" content="Mizan Pro">
-<meta property="og:title" content="Mizan Pro">
-<meta property="og:description" content="برنامج محاسبة عربي لشركتك">
-<meta name="theme-color" content="#14213d">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المصطفى للمحاسبة | Al Mostafa for Accounting — مسك دفاتر وإقرارات ومراجعة داخلية</title>
+<meta name="description" content="المصطفى للمحاسبة: خدمات محاسبية للمحلات والشركات — مسك دفاتر، إقرارات ضريبية، ومراجعة داخلية. وميزان برو، برنامج محاسبة عربي للويندوز يشتغل بدون إنترنت والتفعيل بمفتاح.">
+<meta name="keywords" content="المصطفى للمحاسبة, برنامج محاسبة, محاسبة للمحلات, مسك دفاتر, إقرارات ضريبية, مراجعة داخلية, ميزان برو, Mizan Pro, Al Mostafa for Accounting, accounting software Egypt">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://almostafa-accounting.github.io/mizan-pro/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="المصطفى للمحاسبة">
+<meta property="og:title" content="المصطفى للمحاسبة | خدمات محاسبية وبرنامج ميزان برو">
+<meta property="og:description" content="مسك دفاتر، إقرارات ضريبية، مراجعة داخلية، وبرنامج محاسبة عربي للويندوز (ميزان برو) يشتغل أوفلاين والتفعيل بمفتاح.">
+<meta property="og:url" content="https://almostafa-accounting.github.io/mizan-pro/">
+<meta property="og:image" content="https://almostafa-accounting.github.io/mizan-pro/icon-512.png">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="المصطفى للمحاسبة | Al Mostafa for Accounting">
+<meta name="twitter:description" content="خدمات محاسبية وبرنامج محاسبة عربي للويندوز — ميزان برو.">
+<meta name="twitter:image" content="https://almostafa-accounting.github.io/mizan-pro/icon-512.png">
+<meta name="theme-color" content="#0b0b0d">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="main.css">
 <style>
-.dl-band{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;background:#14213d;color:#fff;padding:10px 14px;font:15px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;text-align:center}
-.dl-band b{color:#ffd79a}
-.dl-band a{background:#9a6b2f;color:#fff;text-decoration:none;font-weight:700;padding:7px 18px;border-radius:10px;white-space:nowrap}
-.dl-band a:hover{background:#85592a}
+:root{--ink:#0b0b0d;--ink2:#141419;--gold:#c9a227;--gold2:#e8c65a;--cream:#faf7f2;--mut:#a99f92}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:#f3efe8;font:16px/1.85 "Segoe UI",Tahoma,system-ui,Arial,sans-serif}
+.w{max-width:1080px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:20;background:rgba(11,11,13,.92);backdrop-filter:blur(8px);border-bottom:1px solid #2a2a30}
+.nav{display:flex;align-items:center;gap:16px;padding:12px 0;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff}
+.logo img{width:42px;height:42px;border-radius:11px}
+.logo b{font-size:19px;letter-spacing:.2px}
+.logo small{display:block;color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:600}
+nav{margin-inline-start:auto;display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:#d9d2c6;text-decoration:none;font-size:15px}
+nav a:hover{color:var(--gold2)}
+.btn{display:inline-block;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1405;text-decoration:none;font-weight:800;padding:12px 26px;border-radius:12px;border:1px solid #8f6f14}
+.btn:hover{filter:brightness(1.06)}
+.btn-ghost{background:transparent;color:var(--gold2);border:1px solid #4a3d18}
+.hero{padding:64px 0 40px;background:radial-gradient(1000px 380px at 50% -60px,#221a05 0%,transparent 70%)}
+.hero h1{font-size:42px;line-height:1.25;margin:0 0 10px}
+.hero h1 span{color:var(--gold2)}
+.hero p{color:var(--mut);font-size:19px;margin:0 0 26px;max-width:640px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+section{padding:46px 0;border-top:1px solid #1e1e24}
+h2{font-size:27px;margin:0 0 6px}
+h2 em{color:var(--gold);font-style:normal}
+.lead{color:var(--mut);margin:0 0 22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--ink2);border:1px solid #2b2b33;border-radius:16px;padding:20px}
+.card h3{margin:0 0 8px;font-size:19px;color:var(--gold2)}
+.card p{margin:0;color:#cfc7ba;font-size:15px}
+ul.feat{margin:12px 0 0;padding-inline-start:20px;color:#cfc7ba;font-size:15px}
+ul.feat li{margin:6px 0}
+.prod{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:start}
+@media(max-width:820px){.prod{grid-template-columns:1fr}.hero h1{font-size:31px}}
+.badge{display:inline-block;background:#241d08;color:var(--gold2);border:1px solid #4a3d18;border-radius:999px;padding:4px 12px;font-size:13px;margin-bottom:12px}
+.meta{color:var(--mut);font-size:14px;margin-top:10px}
+.contact a{color:var(--gold2);text-decoration:none}
+.contact li{margin:8px 0;list-style:none}
+footer{border-top:1px solid #1e1e24;color:#8a8074;font-size:13px;padding:22px 0 40px;text-align:center}
+code{background:#1c1c22;border-radius:6px;padding:1px 7px;direction:ltr;unicode-bidi:embed}
 </style>
 </head>
 <body>
-<div class="dl-band" dir="rtl">
-<span>نسخة الكمبيوتر (ويندوز): بتتنصب على جهازك، <b>التفعيل بمفتاح</b>، وبتشتغل <b>أوفلاين بدون إنترنت</b>.</span>
-<a href="download.html">تحميل نسخة الكمبيوتر</a>
-</div>
-<div id="root"></div>
-<script src="main.js"></script>
+<header><div class="w nav">
+  <a class="logo" href="/mizan-pro/"><img src="icon-192.png" alt="شعار المصطفى للمحاسبة"><span><b>المصطفى للمحاسبة</b><small>AL MOSTAFA FOR ACCOUNTING</small></span></a>
+  <nav>
+    <a href="#about">مين إحنا</a>
+    <a href="#services">خدماتنا</a>
+    <a href="#mizan">ميزان برو</a>
+    <a href="#contact">تواصل</a>
+    <a class="btn" href="app/">دخول البرنامج</a>
+  </nav>
+</div></header>
+
+<div class="hero"><div class="w">
+  <span class="badge">محاسبة • إقرارات • مراجعة داخلية</span>
+  <h1>المصطفى للمحاسبة — <span>حساباتك في إيد أمينة</span></h1>
+  <p>مكتب محاسبة بيساعد المحلات والشركات الصغيرة على مسك دفاترها صح، وتقديم إقراراتها في ميعادها، ومراجعة حساباتها من الداخل — وبندعم شغلنا ببرنامج محاسبة عربي بنطوره بنفسنا: <b>ميزان برو</b>.</p>
+  <div class="row">
+    <a class="btn" href="https://wa.me/201553241888?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%AE%D8%AF%D9%85%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D8%B5%D8%B7%D9%81%D9%89%20%D9%84%D9%84%D9%85%D8%AD%D8%A7%D8%B3%D8%A8%D8%A9" rel="noopener">كلّمنا على واتساب</a>
+    <a class="btn btn-ghost" href="#mizan">شوف ميزان برو</a>
+  </div>
+</div></div>
+
+<section id="about"><div class="w">
+  <h2>مين <em>إحنا</em></h2>
+  <p class="lead">مكتب محاسبة مصري، شغلنا مع أصحاب المحلات والشركات الصغيرة: نمسك الدفاتر يوم بيوم، نجهّز الإقرارات، ونراجع الحسابات قبل ما تتحول لمشكلة.</p>
+  <div class="grid">
+    <div class="card"><h3>خبرة عملية</h3><p>تعامل مع دفاتر المحلات والمخزون والموردين والعملاء، مش نظريات.</p></div>
+    <div class="card"><h3>وضوح في الأرقام</h3><p>تقارير مفهومة لصاحب النشاط، مش قيود مبعثرة.</p></div>
+    <div class="card"><h3>التزام بالمواعيد</h3><p>الإقرارات والمراجعة في وقتها، مع متابعة قبل الموعد.</p></div>
+  </div>
+</div></section>
+
+<section id="services"><div class="w">
+  <h2>خدمات <em>المحاسبة</em></h2>
+  <p class="lead">تقدر تاخد خدمة واحدة أو الحزمة كاملة.</p>
+  <div class="grid">
+    <div class="card"><h3>مسك دفاتر</h3><p>تسجيل المشتريات والمبيعات والمصروفات والخزينة والبنك، ومطابقة الأرصدة كل شهر، وتقارير دورية.</p></div>
+    <div class="card"><h3>إقرارات ضريبية</h3><p>تجهيز الإقرارات الشهرية والسنوية وتجهيز المستندات المطلوبة، ومتابعة المواعيد معاك.</p></div>
+    <div class="card"><h3>مراجعة داخلية</h3><p>فحص الدورة المستندية والمخزون والنقدية، وكشف الفروق والأخطاء قبل ما تكبر.</p></div>
+  </div>
+</div></section>
+
+<section id="mizan"><div class="w">
+  <h2>ميزان <em>برو</em> — برنامج المحاسبة بتاعنا</h2>
+  <p class="lead">برنامج محاسبة عربي للويندوز، بيتنصب على جهازك، وبيشتغل <b>بدون إنترنت</b>. بياناتك على جهازك، والتفعيل بمفتاح لكل جهاز.</p>
+  <div class="prod">
+    <div class="card">
+      <h3>إيه اللي جواه</h3>
+      <ul class="feat">
+        <li>مبيعات ومشتريات وفواتير، وخزينة وبنوك وشيكات.</li>
+        <li>مخزون: أصناف وأرصدة، تحويل بين مخازن، <b>جرد</b> و<b>كارت صنف</b>، وتعديل وحذف المخازن.</li>
+        <li>قيود وتسويات وقوائم مالية وتقارير، وتصدير Excel وطباعة PDF.</li>
+        <li>مرتبات ومستحقات وتنبيهات، ونسخ احتياطي تلقائي.</li>
+      </ul>
+      <div class="row" style="margin-top:18px">
+        <a class="btn" href="download.html">تحميل نسخة الكمبيوتر</a>
+        <a class="btn btn-ghost" href="https://wa.me/201553241888?text=%D8%A3%D8%B1%D9%8A%D8%AF%20%D9%85%D9%81%D8%AA%D8%A7%D8%AD%20%D8%AA%D9%81%D8%B9%D9%8A%D9%84%20%D9%85%D9%8A%D8%B2%D8%A7%D9%86%20%D8%A8%D8%B1%D9%88" rel="noopener">اطلب مفتاح تفعيل</a>
+      </div>
+      <p class="meta">ملف تنصيب واحد للويندوز 64 بت. التفعيل بمفتاح، والبرنامج بيشتغل أوفلاين بدون إنترنت.</p>
+    </div>
+    <div class="card">
+      <h3>خطوات التفعيل</h3>
+      <ul class="feat">
+        <li>نزّل الملف وثبّته (دبل كليك، ويندوز ممكن يعرض تحذير لأنه غير موقّع: More info ثم Run anyway).</li>
+        <li>أول مرة يفتح هيظهر <b>كود الجهاز</b> — ابعته لنا على واتساب.</li>
+        <li>نبعتلك <b>مفتاح التفعيل</b>، تحطه وتضغط تفعيل، وبعدها البرنامج يفتح عادي أوفلاين.</li>
+      </ul>
+      <p class="meta">دخول النسخة السحابية: <a href="app/" style="color:var(--gold2)">app/</a></p>
+    </div>
+  </div>
+</div></section>
+
+<section id="contact"><div class="w">
+  <h2>تواصل <em>معانا</em></h2>
+  <p class="lead">أي سؤال عن الخدمات أو عن ميزان برو — كلّمنا على طول.</p>
+  <ul class="contact" style="padding:0;margin:0">
+    <li>واتساب: <a href="https://wa.me/201553241888" rel="noopener">+20 155 324 1888</a></li>
+    <li>إيميل: <a href="mailto:mohamed0mostafa30@gmail.com">mohamed0mostafa30@gmail.com</a></li>
+    <li>فيسبوك: المصطفى للمحاسبة</li>
+  </ul>
+</div></section>
+
+<footer><div class="w">© 2026 المصطفى للمحاسبة — Al Mostafa for Accounting. ميزان برو نسخة تجريبية غير معتمدة ضريبيًا، ومعدلات الرواتب والضرائب تُراجع مع المحاسب.</div></footer>
 </body>
 </html>
