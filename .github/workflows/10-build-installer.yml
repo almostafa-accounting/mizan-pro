@@ -37,21 +37,21 @@ jobs:
           node -e '
           const fs=require("fs");const p=JSON.parse(fs.readFileSync("package.json","utf8"));
           p.version="1.0.0";p.dependencies={};p.devDependencies={};
-          p.build={appId:"com.mizanpro.desktop",productName:"Mizan Pro",artifactName:"MizanPro-Setup.${ext}",directories:{output:"dist"},files:["main.js","preload.js","app/**/*"],win:{target:[{target:"nsis",arch:["x64"]}],icon:"app/icon-512.png"},nsis:{oneClick:true,perMachine:false,runAfterFinish:true,createDesktopShortcut:true,createStartMenuShortcut:true}};
+          p.build={appId:"com.mizanpro.desktop",productName:"Daftar Pro",artifactName:"DaftarPro-Setup.${ext}",directories:{output:"dist"},files:["main.js","preload.js","app/**/*"],win:{target:[{target:"nsis",arch:["x64"]}],icon:"app/icon-512.png"},nsis:{oneClick:true,perMachine:false,runAfterFinish:true,createDesktopShortcut:true,createStartMenuShortcut:true}};
           fs.writeFileSync("package.json",JSON.stringify(p,null,1));'
           npm i --no-audit --no-fund --save-dev electron@33.4.11 electron-builder
           npx electron-builder --win nsis --x64 --publish never
           ls -l dist
-          test -f dist/MizanPro-Setup.exe
-          sha1sum dist/MizanPro-Setup.exe
+          test -f dist/DaftarPro-Setup.exe
+          sha1sum dist/DaftarPro-Setup.exe
       - name: Smoke test on Windows (silent install, license check, launch)
         id: smoke
         continue-on-error: true
         run: |
           cd pkg/dist
-          ./MizanPro-Setup.exe /S
+          ./DaftarPro-Setup.exe /S
           sleep 25
-          EXE=$(find "$LOCALAPPDATA/Programs" -iname 'Mizan Pro.exe' | head -1)
+          EXE=$(find "$LOCALAPPDATA/Programs" -iname 'Daftar Pro.exe' | head -1)
           echo "installed: $EXE"
           test -n "$EXE"
           D="$RUNNER_TEMP/mzdata"; mkdir -p "$D"; W=$(cygpath -w "$D")
@@ -69,13 +69,13 @@ jobs:
           rm -f "$D/license.key"
           MIZAN_DATA="$W" "$EXE" &
           sleep 15
-          tasklist | grep -i 'Mizan Pro' | head -3
-          tasklist | grep -qi 'Mizan Pro'
-          taskkill //F //IM "Mizan Pro.exe" || true
+          tasklist | grep -i 'Daftar Pro' | head -3
+          tasklist | grep -qi 'Daftar Pro'
+          taskkill //F //IM "Daftar Pro.exe" || true
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           SMOKE: ${{ steps.smoke.outcome }}
         run: |
           gh release delete desktop-latest --yes --cleanup-tag || true
-          gh release create desktop-latest pkg/dist/MizanPro-Setup.exe --title "Mizan Pro Desktop Installer (Windows, unsigned)" --notes "Download MizanPro-Setup.exe and double click. It installs directly, no unzip. Needs a license key per computer. Unsigned, so Windows may show a warning (More info, then Run anyway). Data is saved in Documents/MizanPro. CI Windows smoke test: $SMOKE"
+          gh release create desktop-latest pkg/dist/DaftarPro-Setup.exe --title "Daftar Pro Desktop Installer (Windows, unsigned)" --notes "Download DaftarPro-Setup.exe and double click. It installs directly, no unzip. Needs a license key per computer. Unsigned, so Windows may show a warning (More info, then Run anyway). Data is saved in Documents/MizanPro. CI Windows smoke test: $SMOKE"
