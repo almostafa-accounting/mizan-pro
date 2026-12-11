@@ -2,6 +2,9 @@ const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron')
 const fs = require('fs'); const path = require('path');
 const KEEP = 30;
 const root = process.env.MIZAN_DATA || path.join(app.getPath('documents'), 'MizanPro');
+// Keep the Electron profile (saved session, UI prefs) in a stable folder that does NOT follow the product name,
+// so renaming the app never logs the user out or resets their preferences.
+try { app.setPath('userData', path.join(app.getPath('appData'), 'Mizan Pro')); } catch (e) { /* keep default */ }
 const FILE = path.join(root, 'mizan-data.mizan'), BK = path.join(root, 'Backups');
 let err = '', lastSave = '', mirrorErr = '', mirrorLast = '', mirrorTick = 0;
 const CFG = path.join(root, 'config.json');
