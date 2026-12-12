@@ -5,6 +5,21 @@ const root = process.env.MIZAN_DATA || path.join(app.getPath('documents'), 'Miza
 // Keep the Electron profile (saved session, UI prefs) in a stable folder that does NOT follow the product name,
 // so renaming the app never logs the user out or resets their preferences.
 try { app.setPath('userData', path.join(app.getPath('appData'), 'Mizan Pro')); } catch (e) { /* keep default */ }
+// الاسم الظاهر للتطبيق «دفتر برو» (عنوان النافذة وشريط المهام) — مستقل عن اسم ملف التنصيب.
+try { app.setName('دفتر برو'); } catch (e) { /* ignore */ }
+// اختصار «دفتر برو» على سطح المكتب وفي قائمة ابدأ أول مرة يفتح البرنامج.
+function ensureShortcut() {
+    if (process.platform !== 'win32') return;
+    try {
+        const opts = { target: process.execPath, args: '', description: 'دفتر برو — برنامج محاسبي', icon: process.execPath, iconIndex: 0, appUserModelId: 'com.mizanpro.desktop' };
+        const lnk = path.join(app.getPath('desktop'), 'دفتر برو.lnk');
+        const startDir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+        const lnk2 = path.join(startDir, 'دفتر برو.lnk');
+        if (!fs.existsSync(lnk)) shell.writeShortcutLink(lnk, 'create', opts);
+        if (!fs.existsSync(lnk2)) shell.writeShortcutLink(lnk2, 'create', opts);
+    } catch (e) { /* الاختصار تحسين شكلي، لو فشل البرنامج بيفتح عادي */ }
+}
+
 const FILE = path.join(root, 'mizan-data.mizan'), BK = path.join(root, 'Backups');
 let err = '', lastSave = '', mirrorErr = '', mirrorLast = '', mirrorTick = 0;
 const CFG = path.join(root, 'config.json');
@@ -107,6 +122,7 @@ async function askBackupFolder() {
   }
 }
 app.whenReady().then(async () => {
+    ensureShortcut();
   Menu.setApplicationMenu(null);
   if (process.env.MIZAN_LIC_SELFTEST) { fs.writeFileSync(process.env.MIZAN_LIC_SELFTEST, JSON.stringify({ machine: machineCode(), licensed: licensed() })); app.quit(); return; }
   if (!licensed() && !(await askLicense())) { app.quit(); return; }
