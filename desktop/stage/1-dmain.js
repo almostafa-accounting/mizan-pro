@@ -1,7 +1,31 @@
 const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
 const fs = require('fs'); const path = require('path');
 const KEEP = 30;
-const root = process.env.MIZAN_DATA || path.join(app.getPath('documents'), 'MizanPro');
+const LEGACY_ROOT = path.join(app.getPath('documents'), 'MizanPro');
+const NEW_ROOT = path.join(app.getPath('documents'), 'DaftarPro');
+// نقل مرة واحدة: لو الفولدر الجديد فاضي/مش موجود والفولدر القديم فيه بيانات، ننسخ البيانات للجديد
+// ونسيب القديم زي ما هو (وبنسميه MizanPro-backup) كنسخة احتياطية. مفيش حذف لأي بيانات.
+function migrateDataOnce() {
+  try {
+    const hasData = (d) => { try { return fs.existsSync(d) && fs.readdirSync(d).length > 0; } catch (e) { return false; } };
+    if (!hasData(LEGACY_ROOT) || hasData(NEW_ROOT)) return NEW_ROOT;
+    fs.mkdirSync(NEW_ROOT, { recursive: true });
+    const copyDir = (a, b) => {
+      fs.mkdirSync(b, { recursive: true });
+      for (const it of fs.readdirSync(a, { withFileTypes: true })) {
+        const s1 = path.join(a, it.name), d1 = path.join(b, it.name);
+        if (it.isDirectory()) copyDir(s1, d1);
+        else if (!fs.existsSync(d1)) { try { fs.copyFileSync(s1, d1); } catch (e) {} }
+      }
+    };
+    copyDir(LEGACY_ROOT, NEW_ROOT);
+    try { fs.writeFileSync(path.join(NEW_ROOT, 'MIGRATION.txt'), 'اتنسخ من ' + LEGACY_ROOT + ' في ' + new Date().toISOString() + '\nالنسخة القديمة اتسابت في ' + LEGACY_ROOT + '-backup\n'); } catch (e) {}
+    const bk = LEGACY_ROOT + '-backup';
+    try { if (!fs.existsSync(bk)) fs.renameSync(LEGACY_ROOT, bk); } catch (e) {}
+  } catch (e) { /* نكمل بالفولدر الموجود */ }
+  return NEW_ROOT;
+}
+const root = process.env.MIZAN_DATA || migrateDataOnce();
 // Keep the Electron profile (saved session, UI prefs) in a stable folder that does NOT follow the product name,
 // so renaming the app never logs the user out or resets their preferences.
 try { app.setPath('userData', path.join(app.getPath('appData'), 'Mizan Pro')); } catch (e) { /* keep default */ }
